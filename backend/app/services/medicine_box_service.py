@@ -96,8 +96,8 @@ class MedicineBoxService:
             drug = drugs.get(uuid.UUID(payload["drug_id"]))
             if drug is None:
                 logger.warning(
-                    "복약함 항목 %s 의 약품 %s 이(가) drugs 테이블에 없음 — 응답에서 제외",
-                    entry.id, payload["drug_id"],
+                    "복약함 항목 %s 의 약품이 drugs 테이블에 없음 — 응답에서 제외",
+                    entry.id,
                 )
                 continue
             out.append(self._build_response(entry, drug, payload))

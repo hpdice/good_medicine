@@ -90,11 +90,8 @@ async def ocr_match_drugs(
     for m in matches:
         m["dose"] = doses.get(m["queried_name"])
     matched_count = sum(1 for m in matches if m.get("matched"))
-    # 디버깅용 — 이미지 자체는 이 시점엔 이미 폐기됨, 텍스트만 로그에 남는다.
-    logger.warning(
-        "drugs/ocr 후보=%s 매칭=%d/%d 원문(최대 500자)=%r",
-        candidates, matched_count, len(candidates), text[:500],
-    )
+    # 인식 원문·약 이름은 로그에 남기지 않는다 — 처방전에는 환자 이름·병원·복용 약 같은 건강정보가 들어 있다.
+    logger.info("drugs/ocr 매칭=%d/%d 원문 길이=%d", matched_count, len(candidates), len(text))
     return {"raw_text": text, "candidates": candidates, "matches": matches}
 
 
