@@ -11,6 +11,7 @@ router = APIRouter()
 
 
 @router.post("/register", response_model=UserResponse, status_code=201)
+@limiter.limit(settings.REGISTER_RATE_LIMIT)
 async def register(body: UserRegister, request: Request, db: AsyncSession = Depends(get_db)):
     return await AuthService(db).register(
         body, ip=client_ip(request), user_agent=request.headers.get("user-agent")

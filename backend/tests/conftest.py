@@ -15,6 +15,7 @@ os.environ.setdefault("DEBUG", "false")
 # 로그인 엔드포인트의 IP 단위 제한(운영 20회/15분)에 여러 테스트가 순차적으로 로그인을 호출하다
 # 걸리지 않도록 테스트에서는 완화한다. (계정별 실패 제한은 아래 autouse 픽스처가 테스트마다 초기화한다.)
 os.environ["LOGIN_RATE_LIMIT"] = "1000/minute"
+os.environ["REGISTER_RATE_LIMIT"] = "1000/minute"
 # 테스트는 거의 매번 회원가입+로그인(=bcrypt 해시+검증)을 한다. 운영 코스트(12)면
 # 테스트 1개당 수백 ms 씩 붙으므로 4 로 낮춘다 (보안 무관, 속도만).
 os.environ["BCRYPT_ROUNDS"] = "4"

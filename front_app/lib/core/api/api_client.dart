@@ -116,5 +116,7 @@ String describeDioError(DioException e, String fallback) {
   final data = e.response?.data;
   final detail = data is Map ? data['detail'] : null;
   if (detail is String && detail.isNotEmpty) return detail;
+  // 요청 횟수 제한(slowapi)은 detail 없이 429만 온다.
+  if (e.response?.statusCode == 429) return '요청이 너무 많아요. 잠시 후 다시 시도해 주세요.';
   return '$fallback (${e.response?.statusCode ?? '네트워크 오류'})';
 }

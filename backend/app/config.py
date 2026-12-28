@@ -42,6 +42,8 @@ class Settings(BaseSettings):
     # 계정(이메일) 단위 — 실패한 로그인만 센다(app/core/login_guard.py).
     LOGIN_FAILURE_LIMIT: int = 5
     LOGIN_FAILURE_WINDOW_SECONDS: int = 900
+    # IP 단위 — 자동 가입으로 계정을 대량 생성하는 것을 막는다.
+    REGISTER_RATE_LIMIT: str = "10/hour"
     DEFAULT_RATE_LIMIT: str = "60/minute"
     ANALYSIS_RATE_LIMIT: str = "10/minute"
     OCR_RATE_LIMIT: str = "20/minute"

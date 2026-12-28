@@ -1,5 +1,6 @@
 import uuid
 from datetime import datetime
+from typing import Annotated
 
 from pydantic import BaseModel, EmailStr, Field, field_validator
 
@@ -25,10 +26,14 @@ class UserLogin(BaseModel):
     password: str
 
 
+# 암호화해 저장하고 판정 때 약마다 비교하는 목록 — 개수·길이에 상한을 둔다.
+HealthTerms = Annotated[list[Annotated[str, Field(max_length=100)]], Field(max_length=50)]
+
+
 class UserUpdate(BaseModel):
     name: str | None = Field(default=None, min_length=1, max_length=100)
-    health_conditions: list[str] | None = None
-    allergy_info: list[str] | None = None
+    health_conditions: HealthTerms | None = None
+    allergy_info: HealthTerms | None = None
     birth_year: int | None = Field(default=None, ge=1900, le=2100)
     is_pregnant: bool | None = None  # 임신 중이면 DUR 임부금기 판정 (None=변경 없음)
     fcm_token: str | None = Field(default=None, max_length=512)

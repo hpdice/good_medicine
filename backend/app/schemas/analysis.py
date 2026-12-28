@@ -1,10 +1,10 @@
 import uuid
 
-from pydantic import BaseModel, field_validator
+from pydantic import BaseModel, Field, field_validator
 
 
 class QuickCheckRequest(BaseModel):
-    drug_ids: list[uuid.UUID]
+    drug_ids: list[uuid.UUID] = Field(max_length=100)
 
     @field_validator("drug_ids")
     @classmethod

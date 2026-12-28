@@ -1,7 +1,8 @@
 import uuid
 from datetime import datetime
+from typing import Annotated
 
-from pydantic import BaseModel, field_validator
+from pydantic import BaseModel, Field, field_validator
 
 from app.services.precautions import trim_precautions_for_display
 
@@ -55,7 +56,8 @@ class DrugSearchResult(BaseModel):
 
 
 class DrugNameMatchRequest(BaseModel):
-    names: list[str]
+    # 이름마다 DB 조회가 여러 번 돌아 개수·길이에 상한을 둔다.
+    names: list[Annotated[str, Field(max_length=100)]] = Field(max_length=50)
 
 
 class OcrDose(BaseModel):

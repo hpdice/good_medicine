@@ -115,3 +115,17 @@ def test_user_or_ip_key_falls_back_to_ip_for_invalid_or_refresh_token():
             "172.18.0.5", {"Authorization": f"Bearer {token}", "X-Forwarded-For": "203.0.113.1"}
         )
         assert user_or_ip_key(req) == "ip:203.0.113.1"
+
+
+# ---------- 입력 크기 상한 ----------
+
+async def test_oversized_lists_are_rejected(client):
+    tokens = await _register_login(client, "oversize@example.com")
+    headers = {"Authorization": f"Bearer {tokens['access_token']}"}
+
+    names = await client.post("/drugs/match-names", json={"names": ["정"] * 51}, headers=headers)
+    drug_ids = ["00000000-0000-0000-0000-000000000000"] * 101
+    check = await client.post("/analysis/quick-check", json={"drug_ids": drug_ids}, headers=headers)
+    profile = await client.patch("/users/me", json={"health_conditions": ["가"] * 51}, headers=headers)
+
+    assert [names.status_code, check.status_code, profile.status_code] == [422, 422, 422]
