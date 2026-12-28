@@ -1,9 +1,11 @@
+import asyncio
 import uuid
 
 from sqlalchemy import select
 
 from app.core.encryption import get_encryptor
 from app.models.medicine_box import MedicineBoxEntry
+from app.services.drug_detail_service import DrugDetailService
 from tests.factories import (
     make_contraindication,
     make_drug,
@@ -387,3 +389,25 @@ async def test_quick_check_residual_still_checked_when_all_resolved(client, sess
     body = res.json()
     assert body["risk_level"] == "critical"
     assert body["findings"][0]["source"] == "residual"
+
+
+async def test_concurrent_add_of_same_drug_saves_once(client, session_factory, monkeypatch):
+    """같은 약 추가 요청이 동시에 들어와도 한 건만 저장되고 나머지는 409다."""
+    async with session_factory() as session:
+        drug = await make_drug(session, "가스활명수정")
+    headers = await _auth_headers(client)
+
+    # 요청들이 확실히 겹치도록 상세 보강 단계를 잠깐 늦춘다.
+    async def _slow_detail(self, drug):
+        await asyncio.sleep(0.2)
+
+    monkeypatch.setattr(DrugDetailService, "ensure_detail", _slow_detail)
+
+    responses = await asyncio.gather(
+        *(client.post("/medicine-box", json={"drug_id": str(drug.id)}, headers=headers) for _ in range(5))
+    )
+
+    assert sorted(r.status_code for r in responses) == [201, 409, 409, 409, 409]
+    async with session_factory() as session:
+        rows = (await session.execute(select(MedicineBoxEntry))).scalars().all()
+        assert len(rows) == 1

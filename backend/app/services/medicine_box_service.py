@@ -1,6 +1,6 @@
 import uuid
 
-from sqlalchemy import select
+from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.encryption import get_encryptor
@@ -110,9 +110,8 @@ class MedicineBoxService:
         if drug is None:
             raise NotFoundError("약품을 찾을 수 없습니다.")
 
-        rows = await self._load_with_payload(user_id, current_only=True)
-        if any(p["drug_id"] == str(data.drug_id) for _, p in rows):
-            raise ConflictError("이미 복약 중인 약품입니다.")
+        # 이미 담긴 약이면 상세 보강(외부 API)까지 가지 않고 바로 거절한다.
+        await self._ensure_not_in_box(user_id, data.drug_id)
 
         # 약 정보는 우리 DB 값이 먼저다 — 허가정보 상세는 배치(`sync.py permit_detail`)가 미리 채운다.
         # DB에 아직 없는 약만 실시간 API로 보충하고(받은 값은 DB에 저장), 짧은 제한(REALTIME_TIMEOUT_SECONDS)을 넘기면
@@ -135,6 +134,13 @@ class MedicineBoxService:
             payload_encrypted=self._enc.encrypt(payload),
             added_method="manual",
         )
+        # drug_id는 암호문 안에 있어 UNIQUE 제약을 걸 수 없다. 사용자별 잠금으로 "중복 확인 → 저장"을 한 줄로 세운다.
+        # 트랜잭션 잠금은 commit·rollback 때 풀리므로, 중간에 commit하는 상세 보강 뒤에서 잡고 다시 확인한다.
+        await self.db.execute(
+            text("SELECT pg_advisory_xact_lock(hashtextextended(:key, 0))"),
+            {"key": f"medicine_box:{user_id}"},
+        )
+        await self._ensure_not_in_box(user_id, data.drug_id)
         self.db.add(entry)
         await self.db.commit()
         await self.db.refresh(entry)
@@ -179,6 +185,11 @@ class MedicineBoxService:
     # ------------------------------------------------------------------ #
     # 내부                                                                #
     # ------------------------------------------------------------------ #
+
+    async def _ensure_not_in_box(self, user_id: uuid.UUID, drug_id: uuid.UUID) -> None:
+        rows = await self._load_with_payload(user_id, current_only=True)
+        if any(p["drug_id"] == str(drug_id) for _, p in rows):
+            raise ConflictError("이미 복약 중인 약품입니다.")
 
     async def _notify_if_contraindicated(
         self, user_id: uuid.UUID, new_drug_id: uuid.UUID
